@@ -1,0 +1,566 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+  <title>Sessão — Intro com digitação, arraste e texto estrelado (corrigido iPhone)</title>
+  <meta name="description" content="Intro com frases digitadas, imagem, arrastar para baixo e texto com estrelinhas." />
+  <style>
+    :root{
+      --bg: #05060a;
+      --panel: #0f1720;
+      --muted: #98a0ad;
+      --accent: #ffd25a;
+      --white: #ffffff;
+      --safe-top: env(safe-area-inset-top);
+      --safe-bottom: env(safe-area-inset-bottom);
+    }
+
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0;
+      font-family: Inter, system-ui, -apple-system, "Helvetica Neue", Arial;
+      background: linear-gradient(180deg,#030316 0%, #071025 100%);
+      color:var(--white);
+      -webkit-font-smoothing:antialiased;
+      -moz-osx-font-smoothing:grayscale;
+      padding-top: var(--safe-top);
+      padding-bottom: var(--safe-bottom);
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      padding-left:16px;
+      padding-right:16px;
+      min-height:100vh;
+      /* try reduce overscroll interfering on some browsers */
+      overscroll-behavior: contain;
+      -webkit-overflow-scrolling: touch;
+      user-select: none;
+      touch-action: manipulation;
+    }
+
+    .wrap{ width:100%; max-width:820px; margin:0 auto; }
+
+    .intro {
+      display:flex;
+      flex-direction:column;
+      align-items:center;
+      gap:18px;
+      min-height:60vh;
+      justify-content:center;
+      text-align:center;
+    }
+
+    .phrase {
+      font-size:22px;
+      line-height:1.25;
+      max-width:760px;
+      color:var(--white);
+      opacity:0;
+    }
+
+    .small-muted{ color:var(--muted); font-size:14px; }
+
+    .next-btn {
+      display:inline-flex;
+      align-items:center;
+      justify-content:center;
+      width:72px;
+      height:72px;
+      border-radius:999px;
+      background: linear-gradient(180deg, #38a169, #2f855a);
+      box-shadow: 0 10px 30px rgba(45,160,100,0.18);
+      color:white;
+      font-weight:700;
+      border:none;
+      cursor:pointer;
+      transform:translateY(0);
+      transition:transform .12s ease;
+      -webkit-tap-highlight-color: transparent;
+      -webkit-user-select: none;
+    }
+    .next-btn:active { transform:translateY(2px) }
+
+    .stage {
+      display:none;
+      flex-direction:column;
+      gap:12px;
+      align-items:center;
+      width:100%;
+    }
+
+    .frame {
+      width:100%;
+      max-width:760px;
+      position:relative;
+      border-radius:14px;
+      overflow:hidden;
+      background:#000;
+      aspect-ratio: 3/4;
+      /* IMPORTANT: prevent default touch behaviors inside frame */
+      touch-action: none;
+      -ms-touch-action: none;
+      overscroll-behavior: contain;
+    }
+
+    .image {
+      position:absolute;
+      inset:0;
+      background-size:cover;
+      background-position:center center;
+      transition: transform .5s ease, opacity .45s ease;
+      will-change: transform, opacity;
+      pointer-events: none;
+    }
+
+    .instruction {
+      position:absolute;
+      left:50%;
+      transform:translateX(-50%);
+      top:12px;
+      background: rgba(0,0,0,0.38);
+      padding:6px 10px;
+      border-radius:999px;
+      font-size:13px;
+      color:var(--white);
+      backdrop-filter: blur(4px);
+    }
+
+    .drag-hint {
+      position:absolute;
+      bottom:12px;
+      left:50%;
+      transform:translateX(-50%);
+      font-size:13px;
+      color:var(--muted);
+      display:flex;
+      gap:8px;
+      align-items:center;
+      padding:6px 10px;
+      border-radius:999px;
+      background: rgba(255,255,255,0.02);
+      -webkit-user-select: none;
+      user-select: none;
+      pointer-events: none;
+    }
+
+    .content { display:none; margin-top:14px; max-width:760px; width:100%; }
+
+    .text-card {
+      width:100%;
+      max-height:60vh;
+      min-height:40vh;
+      overflow:auto;
+      padding:18px;
+      border-radius:12px;
+      background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(0,0,0,0.18));
+      box-shadow: 0 12px 36px rgba(3,6,12,0.6);
+      color:var(--white);
+      -webkit-overflow-scrolling: touch;
+      line-height:1.6;
+      font-size:16px;
+      position:relative;
+      word-break: break-word;
+    }
+
+    .star { position:relative; display:inline-block; color:inherit; }
+    .star::after{
+      content: '✶';
+      position:absolute;
+      top:-8px;
+      left:50%;
+      transform:translateX(-50%) scale(.7);
+      color: #fff7c6;
+      text-shadow: 0 0 6px #fff7c6, 0 0 12px #ffd25a;
+      opacity:0;
+      animation: sparkle .9s ease forwards;
+      font-size:10px;
+      line-height:1;
+    }
+    @keyframes sparkle{
+      0%{opacity:0; transform: translateX(-50%) translateY(2px) scale(.6)}
+      50%{opacity:1; transform: translateX(-50%) translateY(-6px) scale(1)}
+      100%{opacity:0; transform: translateX(-50%) translateY(-12px) scale(.6)}
+    }
+
+    .star-letter { display:inline-block; position:relative; color:inherit; width:auto; min-width:0.4em; margin-right:0.02em; }
+    .star-letter::before {
+      content: '✶';
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      transform: translate(-50%, -50%) scale(0.95);
+      color: rgba(255, 247, 198, 0.9);
+      text-shadow: 0 0 6px rgba(255,247,198,0.9), 0 0 10px rgba(255,210,90,0.8);
+      font-size: 0.85em; line-height: 1; pointer-events:none; mix-blend-mode: screen; opacity:0.9;
+    }
+
+    .cursor{ display:inline-block; width:8px; height:1em; background: linear-gradient(180deg,#fff 0%, #ffd25a 100%); margin-left:6px; vertical-align:middle; animation: blink 1s steps(2,start) infinite; }
+    @keyframes blink{50%{opacity:0}}
+
+    .fade-in { animation: fadeIn .45s ease forwards; }
+    .fade-out { animation: fadeOut .45s ease forwards; }
+    @keyframes fadeIn { from { opacity:0; transform: translateY(6px) } to { opacity:1; transform:none } }
+    @keyframes fadeOut { from { opacity:1; transform:none } to { opacity:0; transform: translateY(-6px) } }
+
+    @media (max-width:480px){
+      .phrase{ font-size:20px }
+      .next-btn{ width:64px; height:64px }
+      .text-card{ font-size:15px; padding:14px; max-height:56vh }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+
+    <section class="intro" id="introScreen" aria-live="polite">
+      <div class="phrase" id="phrase1"></div>
+      <div class="phrase" id="phrase2"></div>
+      <div class="phrase" id="phrase3"></div>
+
+      <div class="small-muted"></div>
+
+      <div style="margin-top:12px">
+        <button id="arrowBtn" class="next-btn" aria-label="Avançar" title="Avançar" style="display:none">→</button>
+      </div>
+    </section>
+
+    <section class="stage" id="stage" aria-hidden="true">
+      <div class="frame" id="frame" role="region" aria-label="visual">
+        <div class="image" id="img1" style="background-image: url('1.png');"></div>
+        <div class="image" id="img2" style="background-image: url('2.png'); opacity:0; transform: translateY(-10%);"></div>
+
+        <div class="instruction" id="instruction" style="display:none">Arraste de cima pra baixo V</div>
+        <div class="drag-hint" id="dragHint" style="display:none">
+          <span style="font-size:14px">↧</span>
+          <span style="font-size:13px; color:var(--muted)">Arraste de cima para baixo</span>
+        </div>
+      </div>
+
+      <div class="content" id="contentArea">
+        <div class="text-card" id="textCard" tabindex="0" aria-live="polite"></div>
+      </div>
+    </section>
+
+  </div>
+
+  <audio id="music" src="msc.mp3" preload="auto"></audio>
+
+  <script>
+    /* ---------- CONFIG ---------- */
+    const introPhrases = [
+      "Há coisas muitos inexplicáveis em algumas pessoas. Tão inexplicáveis que talvez seja preciso muitas teorias pra desvendar.",
+      "Há uma pessoa que de repente era nada e depois tudo ao mesmo tempo, de uma forma bem inusitada.",
+      "E eu sigo tentando nomear esse fenômeno que pra muitos pode ser confuso. E talvez essa complexidade seja exatamente essa qualidade que eu vejo constantemente."
+    ];
+    const introTypeSpeed = 32;
+    const retainAfterFullMs = 4000;
+    const mainTypingSpeed = 70;
+    const starChance = 0.045;
+
+    const firstImage = '1.png';
+    const secondImage = '2.png';
+    const musicFile = 'msc.mp3';
+
+    /* ---------- ELEMENTS ---------- */
+    const phraseEls = [document.getElementById('phrase1'), document.getElementById('phrase2'), document.getElementById('phrase3')];
+    const arrowBtn = document.getElementById('arrowBtn');
+    const introScreen = document.getElementById('introScreen');
+
+    const stage = document.getElementById('stage');
+    const frame = document.getElementById('frame');
+    const img1 = document.getElementById('img1');
+    const img2 = document.getElementById('img2');
+    const instruction = document.getElementById('instruction');
+    const dragHint = document.getElementById('dragHint');
+
+    const music = document.getElementById('music');
+    const contentArea = document.getElementById('contentArea');
+    const textCard = document.getElementById('textCard');
+
+    /* ---------- UTIL ---------- */
+    function sleep(ms){ return new Promise(r => setTimeout(r, ms)); }
+
+    async function typeText(el, text, speed){
+      el.textContent = '';
+      el.style.opacity = 1;
+      el.classList.remove('fade-out');
+      for(let i=0;i<text.length;i++){
+        el.textContent += text[i];
+        await sleep(speed);
+      }
+    }
+
+    /* typing rich text with star decorations and star-letter for final paragraph */
+    async function typeRichText(container, text, speed){
+      container.innerHTML = '';
+      const paragraphs = text.split(/\n{2,}/g);
+
+      for(let pIndex = 0; pIndex < paragraphs.length; pIndex++){
+        const para = paragraphs[pIndex];
+        const isLast = (pIndex === paragraphs.length - 1);
+
+        if(!isLast){
+          for(let i=0;i<para.length;i++){
+            const ch = para[i];
+            if(ch === '\n'){
+              container.appendChild(document.createElement('br'));
+            } else {
+              if(Math.random() < starChance && ch.trim() !== ''){
+                const span = document.createElement('span');
+                span.className = 'star';
+                span.textContent = ch;
+                container.appendChild(span);
+              } else {
+                container.appendChild(document.createTextNode(ch));
+              }
+            }
+            const extra = /[.,;:!?]/.test(ch) ? speed * 3 : 0;
+            await sleep(speed + extra);
+            container.scrollTop = container.scrollHeight;
+          }
+        } else {
+          for(let i=0;i<para.length;i++){
+            const ch = para[i];
+            if(ch === '\n'){
+              container.appendChild(document.createElement('br'));
+            } else {
+              const span = document.createElement('span');
+              span.className = 'star-letter';
+              span.setAttribute('title', ch);
+              span.setAttribute('data-char', ch);
+              span.textContent = ch;
+              container.appendChild(span);
+            }
+            const extra = /[.,;:!?]/.test(ch) ? speed * 3 : 0;
+            await sleep(speed + extra);
+            container.scrollTop = container.scrollHeight;
+          }
+        }
+
+        if(pIndex < paragraphs.length - 1){
+          container.appendChild(document.createElement('br'));
+          container.appendChild(document.createElement('br'));
+        }
+      }
+
+      const cursor = document.createElement('span');
+      cursor.className = 'cursor';
+      container.appendChild(cursor);
+    }
+
+    /* ---------- INTRO TYPING ---------- */
+    (async function playIntro(){
+      for(let i=0;i<introPhrases.length;i++){
+        const el = phraseEls[i];
+        await typeText(el, introPhrases[i], introTypeSpeed);
+        el.classList.add('fade-in');
+        await sleep(retainAfterFullMs);
+        el.classList.remove('fade-in');
+        el.classList.add('fade-out');
+        await sleep(500);
+      }
+      arrowBtn.style.display = 'inline-flex';
+      arrowBtn.classList.add('fade-in');
+    })();
+
+    /* ---------- ARROW CLICK ---------- */
+    arrowBtn.addEventListener('click', async () => {
+      try {
+        music.src = musicFile;
+        await music.play();
+      } catch(e){
+        console.warn('Play failed', e);
+      }
+
+      introScreen.style.display = 'none';
+      stage.style.display = 'flex';
+      stage.setAttribute('aria-hidden', 'false');
+
+      img1.style.backgroundImage = `url('${firstImage}')`;
+      img2.style.backgroundImage = `url('${secondImage}')`;
+
+      instruction.style.display = 'block';
+      instruction.classList.add('fade-in');
+      await sleep(1400);
+      instruction.classList.add('fade-out');
+      await sleep(300);
+      instruction.style.display = 'none';
+
+      dragHint.style.display = 'flex';
+      dragHint.classList.add('fade-in');
+
+      img1.style.opacity = 1;
+      img1.style.transform = 'translateY(0)';
+      img2.style.opacity = 0;
+      img2.style.transform = 'translateY(-10%)';
+    });
+
+    /* ---------- DRAG TRANSITION: Pointer + Touch robust handling ---------- */
+    let startY = null;
+    let dragging = false;
+    const triggerDistance = 100;
+    let transitioned = false;
+
+    // unified start
+    function startInteraction(y){
+      if(transitioned) return;
+      startY = y;
+      dragging = true;
+      img1.style.transition = 'none';
+      img2.style.transition = 'none';
+      // while dragging, lock body scroll
+      document.body.style.overflow = 'hidden';
+    }
+
+    function moveInteraction(y){
+      if(!dragging || transitioned) return;
+      const dy = y - startY;
+      if(dy <= 0){
+        img1.style.transform = `translateY(0)`;
+        img2.style.transform = `translateY(-10%)`;
+        return;
+      }
+      const t = Math.min(dy / 600, 1);
+      const y1 = Math.min(dy * 0.6, 220);
+      const y2 = -10 + (t * 12);
+      img1.style.transform = `translateY(${y1}px)`;
+      img1.style.opacity = `${Math.max(1 - t*1.1, 0.0)}`;
+      img2.style.transform = `translateY(${y2}%)`;
+      img2.style.opacity = `${Math.min(t*1.3, 1)}`;
+    }
+
+    async function endInteraction(y){
+      if(!dragging || transitioned){
+        dragging = false;
+        document.body.style.overflow = '';
+        return;
+      }
+      const dy = y - startY;
+      dragging = false;
+      img1.style.transition = 'transform .45s ease, opacity .45s ease';
+      img2.style.transition = 'transform .45s ease, opacity .45s ease';
+      document.body.style.overflow = '';
+
+      if(dy > triggerDistance){
+        transitioned = true;
+        img1.style.transform = `translateY(220px)`;
+        img1.style.opacity = '0';
+        img2.style.transform = `translateY(0%)`;
+        img2.style.opacity = '1';
+        dragHint.classList.remove('fade-in');
+        dragHint.classList.add('fade-out');
+        instruction.style.display = 'none';
+        await sleep(480);
+        showContentAndType();
+      } else {
+        img1.style.transform = `translateY(0)`;
+        img1.style.opacity = '1';
+        img2.style.transform = `translateY(-10%)`;
+        img2.style.opacity = '0';
+      }
+    }
+
+    /* Pointer Events (preferred) */
+    frame.addEventListener('pointerdown', (e) => {
+      // only left button / touch
+      if(e.pointerType === 'mouse' && e.button !== 0) return;
+      // capture pointer for smooth tracking (supported on modern browsers)
+      try { (e.target || frame).setPointerCapture && (e.target || frame).setPointerCapture(e.pointerId); } catch(e){}
+      startInteraction(e.clientY);
+    }, {passive:false});
+
+    frame.addEventListener('pointermove', (e) => {
+      // pointermove only while pressing
+      if(!dragging) return;
+      moveInteraction(e.clientY);
+      // prevent default to avoid page scroll on some UA
+      e.preventDefault && e.preventDefault();
+    }, {passive:false});
+
+    frame.addEventListener('pointerup', (e) => {
+      try { (e.target || frame).releasePointerCapture && (e.target || frame).releasePointerCapture(e.pointerId); } catch(e){}
+      endInteraction(e.clientY || e.clientY);
+    }, {passive:false});
+    frame.addEventListener('pointercancel', (e) => {
+      try { (e.target || frame).releasePointerCapture && (e.target || frame).releasePointerCapture(e.pointerId); } catch(e){}
+      endInteraction(e.clientY || (e.touches && e.touches[0] && e.touches[0].clientY) || startY);
+    }, {passive:false});
+
+    /* Touch fallback for older iOS: passive:false so we can preventDefault and block scroll */
+    frame.addEventListener('touchstart', (e) => {
+      if(transitioned) return;
+      if(e.touches && e.touches[0]) {
+        startInteraction(e.touches[0].clientY);
+      }
+    }, {passive:false});
+
+    frame.addEventListener('touchmove', (e) => {
+      if(!dragging) return;
+      if(e.touches && e.touches[0]) {
+        // IMPORTANT: prevent the browser from hijacking touchmove -> scroll
+        e.preventDefault && e.preventDefault();
+        moveInteraction(e.touches[0].clientY);
+      }
+    }, {passive:false});
+
+    frame.addEventListener('touchend', (e) => {
+      if(!startY) return;
+      const t = (e.changedTouches && e.changedTouches[0]) ? e.changedTouches[0] : null;
+      const y = t ? t.clientY : startY;
+      endInteraction(y);
+      startY = null;
+    }, {passive:false});
+
+    /* Desktop mouse fallback (for testing) */
+    let mouseDown = false;
+    frame.addEventListener('mousedown', (e) => {
+      if(transitioned) return;
+      if(e.button !== 0) return;
+      mouseDown = true;
+      startInteraction(e.clientY);
+    });
+    window.addEventListener('mousemove', (e) => {
+      if(!mouseDown) return;
+      moveInteraction(e.clientY);
+    });
+    window.addEventListener('mouseup', (e) => {
+      if(!mouseDown) return;
+      mouseDown = false;
+      endInteraction(e.clientY);
+    });
+
+    /* ---------- SHOW CONTENT & TYPING ---------- */
+    let typedAlready = false;
+    async function showContentAndType(){
+      contentArea.style.display = 'block';
+      contentArea.classList.add('fade-in');
+
+      const longText = `
+eu não sei se foram os astros, as cartas ou como o céu estava no dia que você nasceu, não sei se foi alguma profecia urbana da época que tentou ressaltar sobre você, eu não sei se existe algo escrito no universo que diga exatamente o que está acontecendo, mas alguém me explique como alguém tão especial tem tantos contratempos? como ninguém pode ter uma maldita resposta do porque você tem que viver esse dia a dia?! e se na verdade você fosse o inverso, alguém que não tem essa atividade toda, essa vasta gama de indoles que fazem qualquer um admirar. acho que nem isso seria o suficiente pra tirar o teu significado, porque talvez seja isso que o universo queira, talvez seja isso o que o divino semrpe destina em todas as suas reencarnações pra você, talvez seja isso que as estrelas estejam gritando sempre sobre você. dizem que os humanos aliás emitem um brilho natural, mas ele é fraco demais para que possamos ver a olho nu...
+
+e por isso eu me vejo aqui, tentando entender e ao mesmo tempo, prometendo não desistir de cuidar do teu brilho. se as estrelas realmente gritam sobre você, então que eu seja a voz que as escuta e a mão que ampara quando o mundo insiste em atrapalhar teu passo. não peço para que você ache que seja fáceis esses momentos e peço apenas espaço pra te oferecer calma e conforto, um lugar onde teus contratempos possam descansar e perder um pouco do peso nas suas costas. talvez não consiga afastar todas as pedras do teu caminho, mas posso tirar um pouco dos pedregulhos contigo, uma por uma, até que o terreno fique menos traiçoeiro. quero ser o que te lembra do teu valor nas manhãs em que o espelho te trai, e claro as minhas afirmações que traduz o que algumas das coisas te passam despercebido, o cuidado que não exige nada em troca de você mas age porque te quer bem. e se for pelo destino, profecia ou um capricho do cosmos, que seja eu escolho estar ao teu lado enquanto as estrelas seguem tentando imitar você.
+
+ e eu sei que você nao sabe como, e nem precisa saber como, mas vai dar certo no fim. por maiores que sejam as inseguranças e inquietudes do que você está tentando alcançar, você precisa acreditar. por maiores as frustrações dos esforços que você vem fazendo por si mesma, eu quero que você saiba que a sua jornada está sendo um privilegio de acompanhar e que você está indo MUITO bem, você está se sobressaindo em todos os detalhes possíveis. você não só seguiu como continuará seguindo em frente... e então, finalmente verei literalmente seu nome soando aos céus. porque diante de tudo isso, você é merecedora. a pessoa que mais deveria ganhar é você e é lindo saber que o divino terá planos maravilhosos pra você. e eu estarei aqui pra ver tudo isso com um sorrisão no rosto.
+      `.trim();
+
+      if(typedAlready) return;
+      typedAlready = true;
+
+      textCard.innerHTML = '';
+      textCard.scrollTop = 0;
+      await typeRichText(textCard, longText, mainTypingSpeed);
+    }
+
+    /* ---------- KEY ACCESSIBILITY ---------- */
+    arrowBtn.addEventListener('keyup', e => { if(e.key === 'Enter' || e.key === ' ') arrowBtn.click(); });
+
+    /* ---------- PRELOAD IMAGES ---------- */
+    (function preload(){
+      const i1 = new Image(); i1.src = firstImage;
+      const i2 = new Image(); i2.src = secondImage;
+    })();
+  </script>
+</body>
+</html>
